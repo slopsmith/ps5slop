@@ -271,6 +271,22 @@ pub struct Metal {
 // between threads, and an open encoder is never used concurrently.
 unsafe impl Send for Metal {}
 
+/// Whether the default device runs mesh shaders. Every Apple Silicon Mac does;
+/// the paravirtual device of a virtual Mac does not.
+pub fn mesh_shaders() -> bool {
+    MTLCreateSystemDefaultDevice().is_some_and(|d| d.supportsFamily(MTLGPUFamily::Apple7))
+}
+
+/// Metal aborts the process when an encoder is released unended, which would
+/// hide the panic that unwound past an open pass.
+impl Drop for Metal {
+    fn drop(&mut self) {
+        if let Some((enc, ..)) = self.pass.take() {
+            enc.endEncoding();
+        }
+    }
+}
+
 impl Metal {
     pub fn new() -> Option<Self> {
         let device = MTLCreateSystemDefaultDevice()?;

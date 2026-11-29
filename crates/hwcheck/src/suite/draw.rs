@@ -1555,6 +1555,10 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn mesh_groups_draw_the_vertices_their_lds_exchange_picks() {
+        if !gpu::metal::mesh_shaders() {
+            eprintln!("skipped: this GPU has no mesh shaders");
+            return;
+        }
         for mut c in cases().into_iter().filter(|c| c.opcode == "draw mesh") {
             crate::metal::run(&mut c).unwrap();
             assert_eq!(c.untranslated, None);
